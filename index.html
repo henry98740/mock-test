@@ -107,6 +107,23 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:18px;min-height:32
 .ef .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
 #modal .card.wide{max-width:680px}
 </style>
+<style>
+.akc{border:2px solid var(--ink);border-radius:14px;padding:14px 14px 10px;background:var(--paper)}
+.akc .ah{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.akc .at{font:700 18px/1.3 "Noto Serif TC",serif}
+.akc .as{font-size:13px;color:var(--mute);line-height:1.5}
+.akc .sc{font:900 30px/1 "Noto Sans TC",sans-serif;color:var(--red);white-space:nowrap;text-align:right}
+.akc .sc small{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:3px}
+.akc .nm{width:100%;font:inherit;font-size:16px;padding:6px 8px;border:0;border-bottom:1.5px dashed var(--line);background:transparent;color:var(--ink);margin:2px 0 8px}
+.akc .ag{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.akc .ac{border:1px solid var(--line);border-radius:6px;padding:3px 2px 2px;text-align:center;line-height:1.15}
+.akc .ac .n{font-size:11px;color:var(--mute)}
+.akc .ac .v{font:700 16px/1.2 ui-monospace,Menlo,monospace}
+.akc .ac .k{font-size:10px;color:var(--mute);font-family:ui-monospace,Menlo,monospace;letter-spacing:-.3px}
+.akc .ac.w{border-color:var(--bad);background:var(--badbg)}.akc .ac.w .v{color:var(--bad)}
+.akc .ac.o .v{color:var(--ok)}
+.akc .lg{font-size:12px;color:var(--mute);margin-top:8px;display:flex;gap:12px;flex-wrap:wrap}
+</style>
 <main class="wrap" id="setup">
   <div class="card hide" id="resume" data-tab="quiz"><h2>你有一份測驗還沒交卷</h2><p class="note" id="resumeInfo"></p><div class="chips"><button class="btn pri" id="resumeGo">繼續作答</button><button class="btn" id="resumeDrop">放棄這份</button></div></div>
   <section class="card hide" id="assigned" data-tab="quiz">
@@ -251,6 +268,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:18px;min-height:32
 </style>
 <main class="wrap hide" id="result">
   <section class="card"><div class="score"><svg class="ring" id="ring" viewBox="0 0 120 120"></svg><div><div class="note">本次成績</div><div class="big" id="bigScore"></div><div class="note" id="scoreSub"></div><div class="note" id="wbNote" style="color:var(--red);font-weight:500"></div></div></div></section>
+  <section class="card"><h2>答案卡</h2><p class="note" style="margin:-4px 0 12px">填上姓名後，<b>請把這張答案卡截圖保存</b>，上課時和老師一起檢討。題目太多時，請往下捲動分幾張截圖。</p><div class="akc" id="akCard"></div></section>
   <section class="card"><h2>各題型表現</h2><div class="rows" id="byType"></div></section>
   <section class="card"><div class="acts"><button class="btn pri" id="retryWrong">只練錯題</button><button class="btn sec" id="again">同樣設定再測一次</button><button class="btn" id="home">回到首頁</button></div></section>
   <section class="card"><h2>答案檢討</h2><p class="note" style="margin:-4px 0 12px;padding:10px 12px;border-radius:8px;background:var(--tealbg);color:var(--teal)"><b>記得保存錯題：</b>離開這一頁後就看不到這次的答案檢討了。請把錯題抄到筆記本，或選「只看錯題」逐題截圖保存，考前拿出來複習。</p><div class="chips" id="rvFilter"></div><div class="grid" id="rvGrid" style="margin-top:12px"></div><div id="review"></div></section>
@@ -307,7 +325,7 @@ function draw(real=true,c=cfg){
 function optOrder(q){const fx=[],mv=[];q.o.forEach((o,i)=>(FIXED.test(o.trim())?fx:mv).push(i));return [...shuffle(mv),...fx]}
 
 function startExam(qs,c){
-  ex={ids:qs.map(q=>q.id),ord:qs.map(optOrder),ans:qs.map(()=>null),flag:qs.map(()=>false),played:{},i:0,mode:c.mode,cfg:c,total:c.min?c.min*60:qs.reduce((s,q)=>s+TYPES[q.t].s,0)};
+  ex={ids:qs.map(q=>q.id),ord:qs.map(q=>c.seed?q.o.map((_,k)=>k):optOrder(q)),ans:qs.map(()=>null),flag:qs.map(()=>false),played:{},i:0,mode:c.mode,cfg:c,total:c.min?c.min*60:qs.reduce((s,q)=>s+TYPES[q.t].s,0)};
   ex.end=Date.now()+ex.total*1000;ex.start=Date.now();save();openExam();
 }
 function save(){if(ex)store.set(CUR,ex)}
@@ -402,7 +420,7 @@ function showResult(){
   $('wbNote').textContent=d.add!=null?`錯題本：新增 ${d.add} 題${d.out?`、答對移出 ${d.out} 題`:''}，目前共 ${d.wbTotal} 題。`:'';
   $('byType').innerHTML=ORDER.filter(t=>d.res[t]).map(t=>{const[c,m]=d.res[t];return`<div class="r"><div class="h"><span>${TYPES[t].n}</span><span>${c}/${m} 題 · ${Math.round(c/m*100)} 分</span></div><div class="t"><i style="width:${c/m*100}%"></i></div></div>`}).join('');
   $('retryWrong').disabled=d.right===n;
-  rvMode=d.right===n?'all':'wrong';renderReview();window.scrollTo({top:0});
+  rvMode=d.right===n?'all':'wrong';renderReview();window.scrollTo({top:0});renderAnsCard();
 }
 function renderReview(){
   const qs=ex.ids.map(id=>byId[id]);
@@ -460,7 +478,7 @@ function renderTeach(){
   chips($('tTimeMode'),[{v:0,label:'依題數自動計算'},{v:1,label:'自訂'}],it=>(tc.min?1:0)===it.v,it=>{tc.min=it.v?(tc.min||Math.max(1,Math.round(draw(false,{...tc,min:0}).reduce((s,q)=>s+TYPES[q.t].s,0)/60))):0});
   chips($('tMode'),['考試','練習'].map(m=>({v:m,label:m+'模式'})),it=>tc.mode===it.v,it=>tc.mode=it.v);
   chips($('tSame'),[{v:1,label:'全班同一份題目'},{v:0,label:'每個人隨機抽題'}],it=>(tc.seed?1:0)===it.v,it=>tc.seed=it.v?(tc.seed||1+Math.floor(Math.random()*1e6)):0);
-  $('tSameNote').textContent=tc.seed?'同一個連結，每位學生拿到的題目都一樣（選項順序仍會打亂），方便講解和比較。':'每位學生打開時各自從範圍中隨機抽題。';
+  $('tSameNote').textContent=tc.seed?'同一個連結，每位學生拿到的題目和選項順序都一樣，答案卡上的字母全班一致，方便一起檢討（學生也比較容易互相對答案）。':'每位學生打開時各自從範圍中隨機抽題。';
   $('tNum').value=tc.num;$('tMin').value=tc.min||'';$('tMin').disabled=!tc.min;
   updT();
 }
@@ -664,6 +682,19 @@ $('bList').addEventListener('click',e=>{let b;
   if(b=e.target.closest('[data-edit]'))return editForm(byId[b.dataset.edit],false);
   if(b=e.target.closest('[data-del]')){const id=b.dataset.del;return confirmBox(`要刪除 ${id} 嗎？刪除後學生測驗不會再抽到這一題（上傳更新後的題庫才會生效）。之後可以按「復原」。`,()=>{const e2=EDITS[id];if(e2&&e2.add)delete EDITS[id];else EDITS[id]={del:1,orig:BASE.find(x=>x.id===id)};reloadQ()})}
   if(b=e.target.closest('[data-undo]')){delete EDITS[b.dataset.undo];reloadQ()}});
+
+// ---- 答案卡：每份測驗交卷後顯示，讓學生截圖保存、上課和老師一起檢討（字母是學生作答時看到的選項順序；「全班同一份題目」不打亂選項，全班字母一致）----
+const NKEY='hymock_name';
+function renderAnsCard(){const el=$('akCard');if(!el||!ex||!ex.done)return;
+  const d=ex.done,qs=ex.ids.map(id=>byId[id]),c=ex.cfg,t=new Date(),n=qs.length;
+  const scope=`第 ${(c.les||[]).join('、')} 課 · ${(c.types||[]).map(x=>TYPES[x].n).join('、')}`;
+  const cell=(q,i)=>{const pos=ex.ord[i],mine=ex.ans[i],ml=mine==null?'－':'ABCDEF'[pos.indexOf(mine)],cl='ABCDEF'[pos.indexOf(q.a)],ok=mine===q.a;
+    return`<div class="ac ${ok?'o':'w'}"><div class="n">${i+1}</div><div class="v">${ok?ml+'✓':ml+'→'+cl}</div><div class="k">${esc(q.id.replace(/^L/,''))}</div></div>`};
+  el.innerHTML=`<div class="ah"><div><div class="at">華語模擬測驗 答案卡</div><div class="as">${t.getFullYear()}/${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} · ${esc(scope)}<br>${n} 題 · 用時 ${fmt(d.used)}${ex.cfg.ac||asg?' · 老師指定測驗':''}</div></div><div class="sc">${d.score}<small>答對 ${d.right}/${n}</small></div></div>
+  <input class="nm" id="akName" placeholder="姓名／座號（截圖前填上）" maxlength="30" value="${esc(store.get(NKEY,''))}">
+  <div class="ag">${qs.map(cell).join('')}</div>
+  <div class="lg"><span>綠色 A✓：答對</span><span>紅色 B→C：選 B，正確是 C</span><span>－：沒作答</span><span>小字是題目代碼</span></div>`;
+  $('akName').oninput=e=>store.set(NKEY,e.target.value.trim());}
 }
 </script>
 </body>
