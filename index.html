@@ -164,10 +164,10 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:18px;min-height:32
     </div>
   </details>
   <details class="card" id="bank" data-tab="teacher">
-    <summary>老師專用：題庫</summary>
+    <summary>開發者工具：內部維護</summary>
     <div id="bLock">
-      <p class="note">輸入老師密碼後，可以瀏覽全部題目和正確答案。</p>
-      <div class="lock"><input type="password" id="bPw" autocomplete="off" inputmode="text" aria-label="老師密碼" placeholder="老師密碼"><button class="btn sec" id="bGo">開啟題庫</button></div>
+      <p class="note">輸入維護密碼後，可以瀏覽全部題目和正確答案。</p>
+      <div class="lock"><input type="password" id="bPw" autocomplete="off" inputmode="text" aria-label="維護密碼" placeholder="維護密碼"><button class="btn sec" id="bGo">開啟題庫</button></div>
       <p class="note" id="bMsg"></p>
     </div>
     <div class="hide" id="bBody">
@@ -569,7 +569,7 @@ Promise.all([fetch('questions.json').then(r=>r.json()),fetch('media_index.json')
   }
 }).catch(()=>{$('setup').innerHTML='<div class="card"><h2>題庫載入失敗</h2><p class="note">請重新整理頁面再試一次。</p></div>'});
 
-// ---- 老師專用題庫：密碼鎖（只存密碼的雜湊值）。注意：題目檔本身仍是公開的，這個鎖只是不讓學生在網頁上直接翻到答案 ----
+// ---- 開發者工具（內部維護）題庫：密碼鎖（只存密碼的雜湊值）。注意：題目檔本身仍是公開的，這個鎖只是不讓學生在網頁上直接翻到答案 ----
 const BANK_H='7102c1a98dd370670ed13070f10c1e4a70773f2f0c99349f9b53184e7a9dc9a6',BK='hymock_bank_ok';
 let bk={les:[],types:[...ORDER],diff:'全部',q:'',page:0};const BPS=30;
 async function sha(t){try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
